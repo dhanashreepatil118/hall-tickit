@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLC Automation Hall Ticket Generator</title>
+<meta name="claude:search" content="A hall ticket (admit card) generator for a PLC Automation course exam. A student fills in a form with details, photo and signature, and gets a printable ticket with a subject timetable and blank authority signature lines.">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14263a;--line:#b8c4d0;--acc:#0b6b5d;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101a24;--card:#1a2836;--ink:#e8eef4;--line:#425469;--acc:#35a893;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101a24;--card:#1a2836;--ink:#e8eef4;--line:#425469;--acc:#35a893;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:16px}
+h1{font-size:1.5rem;border-left:6px solid var(--acc);padding-left:10px}
+form{background:var(--card);padding:16px;border-radius:8px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+label{display:grid;gap:4px}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);min-width:0;width:100%}
+.full{grid-column:1/-1}
+button{font:inherit;font-weight:600;padding:11px;border:0;border-radius:4px;background:var(--acc);color:#fff;cursor:pointer}
+.sub{display:grid;grid-template-columns:2fr 1.2fr 1.2fr;gap:6px;margin-bottom:6px}
+#ticket{display:none;background:#fff;color:#000;padding:18px;margin-top:20px;border:2px solid #000;font-size:13px}
+#ticket h2,#ticket h3{text-align:center;margin:2px}
+.wrap{overflow-x:auto}
+.head{display:flex;align-items:center;gap:10px;border-bottom:1px solid #000;padding-bottom:8px}
+.head>img,.head>i{width:72px;max-height:80px;object-fit:contain;flex:none}
+.head>div{flex:1}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td,th{border:1px solid #000;padding:5px;text-align:left;overflow-wrap:anywhere}
+.top{display:flex;gap:10px;align-items:flex-start}
+.top table{flex:1}
+.pic{width:100px;margin-top:10px;text-align:center}
+.pic img{width:100px;max-height:125px;object-fit:contain;border:1px solid #000}
+.signs{display:flex;justify-content:space-between;gap:10px;margin-top:55px;text-align:center}
+.signs span{border-top:1px solid #000;flex:1;padding-top:4px}
+@page{size:A4;margin:10mm}
+@media print{body{background:#fff}main{padding:0}h1,form{display:none}#ticket{margin:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>PLC Automation Hall Ticket</h1>
+<form id="f">
+<label class="full">KBCNMU logo (sirf pehli baar upload karo, phir yaad rahega)<input id="logo" type="file" accept="image/*"></label>
+<label class="full">Institute name<input id="college" required></label>
+<label class="full">Affiliation line<input id="aff" value="Affiliated to KBC North Maharashtra University, Jalgaon" required></label>
+<label>Course<input id="course" value="PLC Automation" required></label>
+<label>Exam session<input id="session" placeholder="Winter 2026" required></label>
+<label>Student name<input id="name" required></label>
+<label>PRN / Roll no.<input id="prn" required></label>
+<label>Seat no.<input id="seat" required></label>
+<label>Mobile no.<input id="phone" type="tel" pattern="[0-9]{10}" title="10 digit number" required></label>
+<label>Email<input id="email" type="email" required></label>
+<label>Medium<select id="medium"><option>English</option><option>Marathi</option><option>Hindi</option></select></label>
+<label class="full">Exam center<input id="center" required></label>
+<label>Photo<input id="photo" type="file" accept="image/*" required></label>
+<label>Student signature (image)<input id="sign" type="file" accept="image/*"></label>
+<div class="full"><p>Subjects, date aur time (exam ki date chuno)</p><div id="subs"></div></div>
+<button class="full">Generate hall ticket</button>
+</form>
+<section id="ticket"></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+['PLC Automation'].forEach((s,i)=>{
+ $('subs').insertAdjacentHTML('beforeend',`<div class="sub"><input aria-label="Subject ${i+1}" value="${s}"><input aria-label="Date ${i+1}" type="date"><input aria-label="Time ${i+1}" value="10:30 AM - 1:30 PM"></div>`)});
+const read=el=>new Promise(r=>{const file=el.files[0];if(!file)return r('');const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(file)});
+$('f').onsubmit=async e=>{
+ e.preventDefault();
+ const v=id=>esc($(id).value.trim());
+ const [pic,sg,logo]=await Promise.all([read($('photo')),read($('sign')),read($('logo'))]).then(([p,s,l])=>{let saved='';try{if(l)localStorage.setItem('logo',l);saved=localStorage.getItem('logo')||''}catch(err){}return [p,s,l||saved]});
+ const rows=[...document.querySelectorAll('.sub')].map(d=>[...d.children].map(i=>esc(i.value))).filter(r=>r[0])
+  .map(r=>`<tr><td>${r[0]}</td><td>${r[1].split('-').reverse().join('/')}</td><td>${r[2]}</td><td></td><td></td></tr>`).join('');
+ const info=[['Student name','name'],['PRN / Roll no.','prn'],['Seat no.','seat'],['Course','course'],['Mobile','phone'],['Email','email'],['Medium','medium'],['Exam center','center']]
+  .map(([a,id])=>`<tr><th>${a}</th><td>${v(id)}</td></tr>`).join('');
+ $('ticket').innerHTML=`<div class="head">${logo?`<img src="${logo}" alt="University logo">`:'<i></i>'}<div><h2>${v('college')}</h2><h3>${v('aff')}</h3><h3>Examination Hall Ticket, ${v('session')}</h3></div><i></i></div>
+ <div class="top"><table>${info}</table><div class="pic"><img src="${pic}" alt="Student photo">${sg?`<img src="${sg}" alt="Student signature">`:''}</div></div>
+ <div class="wrap"><table><tr><th>Subject</th><th>Date</th><th>Time</th><th>Student sign</th><th>Supervisor sign</th></tr>${rows}</table></div>
+ <p><b>Instructions</b><br>1. Valid only with the KBCNMU stamp and authorised signature.<br>2. Reach the exam hall 10 minutes early with your ID card.<br>3. Mobile phones, notes and books are not allowed.</p>
+ <div class="signs"><span>KBCNMU stamp</span><span>Course coordinator</span></div>`;
+ $('ticket').style.display='block';
+ $('ticket').scrollIntoView();
+};
+</script>
+</body>
+</html>
